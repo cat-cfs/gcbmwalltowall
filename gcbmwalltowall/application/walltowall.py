@@ -91,13 +91,13 @@ def cli():
     )
     merge_parser.set_defaults(func=_merge, include_index_layer=False)
     merge_parser.add_argument(
-        "config_path",
-        help="path to walltowall config file for disturbance order and GCBM config templates",
-    )
-    merge_parser.add_argument(
         "project_paths",
         nargs="+",
         help="root directories of at least two walltowall-prepared projects",
+    )
+    merge_parser.add_argument(
+        "--config_path",
+        help="path to walltowall config file for disturbance order and GCBM config templates",
     )
     merge_parser.add_argument(
         "--output_path", required=True, help="path to generate merged output in"
@@ -108,6 +108,9 @@ def cli():
         help="include merged index as reporting classifier",
     )
     merge_parser.add_argument("--max_mem_gb", type=int, help="max memory (GB)")
+    merge_parser.add_argument(
+        "--merge_classifier", help="merge classifier name (CBM4 only)", default="merge_project"
+    )
 
     run_parser = subparsers.add_parser(
         "run", help="Run the specified project either locally or on the cluster."
