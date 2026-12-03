@@ -1,4 +1,5 @@
 from __future__ import annotations
+import psutil
 import json
 import logging
 import shutil
@@ -46,6 +47,7 @@ class ProjectConverter:
         }
 
         self._creation_options.update(creation_options or {})
+        self._creation_options["max_workers"]
 
     def convert(
         self,
@@ -128,6 +130,11 @@ class ProjectConverter:
             
             layer_converter = DelegatingLayerConverter(subconverters)
             self._convert_spatial_data(layer_converter, project, temp_dir)
+            max_workers = min(
+                self._creation_options.get("max_workers") or psutil.cpu_count() or 1,
+                int((psutil.virtual_memory().available * 0.8) / (4 * 1024**3))
+            )
+
             preprocess_config = {
                 "data_dir": str(temp_dir),
                 "inventory_dataset": {
@@ -152,7 +159,7 @@ class ProjectConverter:
                 "default_inventory_values": cbm4_config.get(
                     "default_inventory_values"
                 ),
-                "max_workers": self._creation_options.get("max_workers"),
+                "max_workers": max_workers,
                 "enable_spinup_disturbance_sequences": enable_spinup_disturbance_sequences,
             }
 
@@ -410,8 +417,11 @@ class ProjectConverter:
         ]
 
         base_arrowspace_collection = InputLayerCollection(base_arrowspace_layers)
-
         creation_options = self._creation_options.copy()
+        creation_options["max_workers"] = self._get_max_spatial_workers(
+            len(base_arrowspace_layers)
+        )
+
         mask_layers = ["age"] + [
             mask
             for mask in project.masks
@@ -469,13 +479,34 @@ class ProjectConverter:
         ]
 
         if timeseries_layers:
+            creation_options = self._creation_options.copy()
+            creation_options["max_workers"] = self._get_max_spatial_workers(
+                len(timeseries_layers)
+            )
+
             create_arrowspace_dataset(
                 InputLayerCollection(timeseries_layers),
                 "parameters",
                 "local_storage",
                 str(output_path.joinpath("parameters.arrowspace")),
-                self._creation_options,
+                creation_options,
             )
+
+    def _get_max_spatial_workers(self, n_layers: int):
+        max_workers = min(
+            self._creation_options.get("max_workers") or psutil.cpu_count() or 1,
+            int(
+                psutil.virtual_memory().available
+                / (
+                    n_layers
+                    * 8
+                    * self._creation_options["chunk_options"]["chunk_x_size_max"]
+                    * self._creation_options["chunk_options"]["chunk_y_size_max"]
+                )
+            )
+        )
+
+        return max_workers
 
     def _flatten_pivot_columns(self, pivot_data):
         pivot_data.columns = [

@@ -1,5 +1,6 @@
 from __future__ import annotations
 import logging
+import psutil
 from argparse import Namespace
 from dataclasses import dataclass
 from typing import Any
@@ -13,7 +14,7 @@ class PrepareArgs(ArgBase):
     config_path: str
     output_path: str
     max_workers: int
-    max_mem_gb: int
+    max_mem_gb: int = int(psutil.virtual_memory().available * 0.8 / 1024**3)
 
     @classmethod
     def from_dict(cls, d: dict[str, Any]):
@@ -21,7 +22,7 @@ class PrepareArgs(ArgBase):
             config_path=d["config_path"],
             output_path=d.get("output_path", None),
             max_workers=d.get("max_workers", None),
-            max_mem_gb=d.get("max_mem_gb", None),
+            max_mem_gb=d.get("max_mem_gb", int(psutil.virtual_memory().available * 0.8 / 1024**3)),
         )
 
     @classmethod
@@ -30,7 +31,7 @@ class PrepareArgs(ArgBase):
             config_path=ns.config_path,
             output_path=getattr(ns, "output_path", None),
             max_workers=getattr(ns, "max_workers", None),
-            max_mem_gb=getattr(ns, "max_mem_gb", None),
+            max_mem_gb=getattr(ns, "max_mem_gb", int(psutil.virtual_memory().available * 0.8 / 1024**3)),
         )
 
 

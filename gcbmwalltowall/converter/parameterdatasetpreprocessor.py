@@ -51,9 +51,20 @@ class ParameterDatasetPreprocessor:
         layers_by_timestep = self._get_layers_by_timestep(input_ds, attribute_tables)
         partitions = input_ds.get_partition_values()
         jobs = list(itertools.product(layers_by_timestep.items(), partitions))
-        max_workers = max(
-            min(self._max_workers or int(psutil.virtual_memory().available / 4*1024**3), len(jobs) or 1),
-            1
+
+        chunk_x_size = input_ds.meta.get_chunks()[0].x_size
+        chunk_y_size = input_ds.meta.get_chunks()[0].y_size
+        max_workers_cap = int(
+            psutil.virtual_memory().available
+            / (len(layers_by_timestep) * 8 * chunk_x_size * chunk_y_size)
+        )
+
+        max_workers = min(
+            max(
+                min(self._max_workers or psutil.cpu_count() or 1, len(jobs) or 1),
+                1
+            ),
+            max_workers_cap
         )
 
         futures = []
@@ -147,6 +158,9 @@ class ParameterDatasetPreprocessor:
         end_timestep = self._timestep_interpreter.get_timestep({"year": end_year})
 
         parameter_ds = RasterIndexedDataset(**parameter_ds_config)
+        if not parameter_ds.data_exists():
+            return
+        
         parameter_timesteps = sorted(
             list({int(p["timestep"]) for p in parameter_ds.get_partition_values()})
             + [end_timestep + 1]
@@ -165,7 +179,21 @@ class ParameterDatasetPreprocessor:
 
         chunk_indices = {p["chunk_index"] for p in parameter_ds.get_partition_values()}
         jobs = list(itertools.product(chunk_indices, fill_timesteps))
-        max_workers = min(self._max_workers or multiprocessing.cpu_count(), len(jobs) or 1)
+        chunk_x_size = parameter_ds.meta.get_chunks()[0].x_size
+        chunk_y_size = parameter_ds.meta.get_chunks()[0].y_size
+        max_workers_cap = int(
+            psutil.virtual_memory().available
+            / (len(parameter_ds.get_layer_names()) * 8 * chunk_x_size * chunk_y_size)
+        )
+
+        max_workers = min(
+            max(
+                min(self._max_workers or psutil.cpu_count() or 1, len(jobs) or 1),
+                1
+            ),
+            max_workers_cap
+        )
+
         futures = []
         with ProcessPoolExecutor(
             max_workers, mp_context=multiprocessing.get_context("spawn")
