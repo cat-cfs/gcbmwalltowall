@@ -26,7 +26,7 @@ def load_csv(path: str | Path, **kwargs) -> pd.DataFrame:
 
     text_bytes = BytesIO(text.encode())
     sep_arg = kwargs.pop("sep", None)
-    delim_arg = kwargs.pop("delim", None)
+    delim_arg = kwargs.pop("delimiter", None)
     delim = (
         sep_arg if sep_arg is not None
         else delim_arg if delim_arg is not None
