@@ -7,6 +7,7 @@ from typing import Any
 from gcbmwalltowall.configuration.configuration import Configuration
 from gcbmwalltowall.project.projectfactory import ProjectFactory
 from gcbmwalltowall.application.command.argbase import ArgBase
+from gcbmwalltowall.component.vectorattributetable import SharedPool
 
 
 @dataclass
@@ -37,6 +38,7 @@ class PrepareArgs(ArgBase):
 
 def prepare(args: PrepareArgs | dict):
     args = args if isinstance(args, PrepareArgs) else PrepareArgs.from_dict(args)
+    SharedPool.init(args.max_workers)
     config = Configuration.load(args.config_path, args.output_path)
     config["max_workers"] = args.max_workers
     config["max_mem_gb"] = args.max_mem_gb

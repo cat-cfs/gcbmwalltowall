@@ -3,9 +3,8 @@ import json
 import logging
 import sys
 import pandas as pd
-from multiprocessing import Pool
+from concurrent.futures import ProcessPoolExecutor
 from tempfile import TemporaryDirectory
-from tkinter import EXTENDED
 from typing import Any
 from ftfy import fix_encoding, guess_bytes
 from mojadata.layer.attribute import Attribute
@@ -14,6 +13,15 @@ from mojadata.util import ogr
 from gcbmwalltowall.component.attributetable import AttributeTable
 from gcbmwalltowall.util.path import Path
 from gcbmwalltowall.util.encoding import load_csv
+
+
+class SharedPool:
+
+    pool: ProcessPoolExecutor | None = None
+    
+    @staticmethod
+    def init(max_workers: int | None = None):
+        SharedPool.pool = ProcessPoolExecutor(max_workers)
 
 
 class VectorAttributeTable(AttributeTable):
@@ -232,22 +240,19 @@ class VectorAttributeTable(AttributeTable):
 
         attribute_table = {}
         tasks = []
-        with Pool() as pool:
-            num_attributes = len(attributes)
-            for i, attribute in enumerate(attributes):
-                field_num = i + 1
-                logging.info(f"    ({field_num} / {num_attributes}) {attribute}")
-                tasks.append(
-                    pool.apply_async(
-                        self._get_distinct_attribute_values, (ds_table, attribute)
-                    )
+        pool = self._get_pool()
+        num_attributes = len(attributes)
+        for i, attribute in enumerate(attributes):
+            field_num = i + 1
+            logging.info(f"    ({field_num} / {num_attributes}) {attribute}")
+            tasks.append(
+                pool.submit(
+                    self._get_distinct_attribute_values, ds_table, attribute
                 )
-
-            pool.close()
-            pool.join()
+            )
 
         for task in tasks:
-            attribute, unique_values = task.get()
+            attribute, unique_values = task.result()
             attribute_table[attribute] = unique_values
 
         # Fix any unicode errors and ensure the final attribute values are UTF-8.
@@ -310,3 +315,9 @@ class VectorAttributeTable(AttributeTable):
 
     def _is_null(self, string: str) -> bool:
         return not string or not isinstance(string, str) or string.isspace()
+
+    def _get_pool(self) -> Any:
+        if SharedPool.pool is None:
+            SharedPool.init()
+
+        return SharedPool.pool
