@@ -25,12 +25,14 @@ def load_csv(path: str | Path, **kwargs) -> pd.DataFrame:
     text = text.translate(sub_table)
 
     text_bytes = BytesIO(text.encode())
+    sep_arg = kwargs.pop("sep", None)
+    delim_arg = kwargs.pop("delim", None)
     delim = (
-        Sniffer().sniff(text, ",;\n\r").delimiter
-        if "sep" not in kwargs
-        else None
+        sep_arg if sep_arg is not None
+        else delim_arg if delim_arg is not None
+        else Sniffer().sniff(text, ",;\n\r").delimiter
     )
-    
+
     decimal = "," if delim == ";" else "."
 
     return pd.read_csv(text_bytes, delimiter=delim, decimal=decimal, **kwargs)
