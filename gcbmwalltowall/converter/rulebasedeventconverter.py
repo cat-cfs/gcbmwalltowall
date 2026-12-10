@@ -76,4 +76,7 @@ class RuleBasedEventConverter:
         all_events = pd.concat(event_data)
         all_transitions = pd.concat(transition_data) if transition_data else None
 
+        if "adjustment_mode" in all_events:
+            all_events.fillna({"adjustment_mode": "add_events"}, inplace=True)
+        
         return all_events, all_transitions
