@@ -25,19 +25,31 @@ class RuleBasedEventConverter:
                 event_data.append(events)
                 continue
 
-            events.loc[events["transition"].isna(), "disturbed_transition_id"] = -1
-            events.loc[~events["transition"].isna(), "disturbed_transition_id"] = (
-                np.arange(len(events[~events["transition"].isna()]))
-                + self._next_transition_id
+            unique_transitions = events.loc[
+                ~events["transition"].isna(), ["transition"]
+            ].drop_duplicates().reset_index(drop=True)
+
+            unique_transitions["disturbed_transition_id"] = (
+                np.arange(len(unique_transitions)) + self._next_transition_id
+            )
+
+            transition_lookup = dict(
+                zip(
+                    unique_transitions["transition"],
+                    unique_transitions["disturbed_transition_id"]
+                )
+            )
+            
+            events["disturbed_transition_id"] = events["transition"].map(
+                lambda t: transition_lookup.get(t, -1)
             )
 
             transitions = pd.DataFrame(
-                {"id": row["disturbed_transition_id"], **json.loads(row["transition"])}
-                for _, row in
-                events.loc[
-                    ~events["transition"].isna(),
-                    ["disturbed_transition_id", "transition"]
-                ].iterrows()
+                {
+                    "id": row["disturbed_transition_id"],
+                    **json.loads(row["transition"])
+                }
+                for _, row in unique_transitions.iterrows()
             )
 
             transitions = transitions.astype(

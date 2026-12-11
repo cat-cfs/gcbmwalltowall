@@ -481,7 +481,7 @@ class DisturbanceExtender:
                     if col not in ("id", "regen_delay", "age_after") and "." not in col:
                         col_renames[col] = f"classifiers.{col}"
 
-                transitions.rename(columns=col_renames, inplace=True)
+                transitions = transitions.rename(columns=col_renames)
                 dataset.write_table(transition_table, transitions)
 
         return dataset
