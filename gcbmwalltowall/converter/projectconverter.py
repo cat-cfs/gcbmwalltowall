@@ -231,7 +231,12 @@ class ProjectConverter:
                     "path_or_uri": out_parameter_ds_config["dataset_name"],
                 }
 
-                json.dump(cbm4_config, open(output_path.joinpath("cbm4_config.json"), "w"), indent=4)
+                json.dump(
+                    cbm4_config,
+                    open(output_path.joinpath("cbm4_config.json"), "w", encoding="utf8"),
+                    indent=4,
+                    ensure_ascii=False,
+                )
 
             if optimize_spinup:
                 self._optimize_spinup(preprocess_config, cbm_defaults_path, output_path)
@@ -881,7 +886,12 @@ class ProjectConverter:
             "disturbance_order": self._load_disturbance_order(project),
         }
 
-        json.dump(config, open(output_path.joinpath("cbm4_config.json"), "w"), indent=4)
+        json.dump(
+            config,
+            open(output_path.joinpath("cbm4_config.json"), "w", encoding="utf8"),
+            indent=4,
+            ensure_ascii=False,
+        )
 
         return config
 
