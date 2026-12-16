@@ -49,6 +49,7 @@ def cli():
 
     parser = ArgumentParser(description="Manage GCBM wall-to-wall projects")
     parser.set_defaults(func=lambda _: parser.print_help())
+    parser.add_argument("--log_level", default="INFO")
     subparsers = parser.add_subparsers(help="Command to run")
 
     build_parser = subparsers.add_parser(
@@ -266,7 +267,7 @@ def cli():
         log_handlers.append(StreamHandler())
 
     logging.basicConfig(
-        level=logging.INFO,
+        level=logging.getLevelNamesMapping()[args.log_level],
         format="%(asctime)s %(message)s",
         handlers=log_handlers,
     )

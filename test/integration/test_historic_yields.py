@@ -19,7 +19,7 @@ def cbm4_input_path() -> Path:
     )
 
 
-@fixture
+@fixture(scope="function")
 def cbm4_project_copy(cbm4_input_path: Path) -> Iterator[Path]:
     with TemporaryDirectory() as tmp:
         yield Path(shutil.copytree(cbm4_input_path, tmp, dirs_exist_ok=True))

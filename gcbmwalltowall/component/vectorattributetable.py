@@ -23,6 +23,14 @@ class SharedPool:
     def init(max_workers: int | None = None):
         SharedPool.pool = ProcessPoolExecutor(max_workers)
 
+    @staticmethod
+    def shutdown():
+        if SharedPool.pool is None:
+            return
+
+        SharedPool.pool.shutdown()
+        SharedPool.pool = None
+
 
 class VectorAttributeTable(AttributeTable):
 

@@ -21,6 +21,7 @@ from gcbmwalltowall.util.path import Path
 from gcbmwalltowall.util.encoding import load_csv
 from gcbmwalltowall.validation.generic import require_instance_of
 from gcbmwalltowall.validation.string import require_not_null
+from gcbmwalltowall.component.vectorattributetable import SharedPool
 
 
 class Project:
@@ -129,6 +130,7 @@ class Project:
                     )
 
             logging.info("Starting up tiler...")
+            SharedPool.shutdown()
             tiler_mem = (self.max_mem_gb * 1024**3) if self.max_mem_gb else None
             tiler = GdalTiler2D(
                 tiler_bbox,

@@ -266,32 +266,32 @@ class ParameterDatasetPreprocessor:
 
     @cached_property
     def _parameter_data_types(self):
-        cbm_defaults = duckdb.connect(self._cbm_defaults_path)
-        dtypes = cbm_defaults.query(
-            """
-            SELECT DISTINCT
-                column_name,
-                CASE
-                    WHEN data_type = 'BIGINT' THEN 'int64'
-                    WHEN data_type = 'BOOLEAN' THEN 'bool'
-                    WHEN data_type = 'DOUBLE' THEN 'double'
-                    WHEN data_type = 'FLOAT' THEN 'float'
-                    WHEN data_type = 'INTEGER' THEN 'int32'
-                    WHEN data_type = 'VARCHAR' THEN 'str'
-                    WHEN data_type = 'TEXT' THEN 'str'
-                    ELSE 'str'
-                END AS pandas_dtype
-            FROM DUCKDB_COLUMNS()
-            WHERE database_name <> 'system'
-            """
-        ).df()
+        with duckdb.connect(self._cbm_defaults_path) as cbm_defaults:
+            dtypes = cbm_defaults.query(
+                """
+                SELECT DISTINCT
+                    column_name,
+                    CASE
+                        WHEN data_type = 'BIGINT' THEN 'int64'
+                        WHEN data_type = 'BOOLEAN' THEN 'bool'
+                        WHEN data_type = 'DOUBLE' THEN 'double'
+                        WHEN data_type = 'FLOAT' THEN 'float'
+                        WHEN data_type = 'INTEGER' THEN 'int32'
+                        WHEN data_type = 'VARCHAR' THEN 'str'
+                        WHEN data_type = 'TEXT' THEN 'str'
+                        ELSE 'str'
+                    END AS pandas_dtype
+                FROM DUCKDB_COLUMNS()
+                WHERE database_name <> 'system'
+                """
+            ).df()
 
-        type_map = {
-            row["column_name"]: row["pandas_dtype"]
-            for _, row in dtypes.iterrows()
-        }
+            type_map = {
+                row["column_name"]: row["pandas_dtype"]
+                for _, row in dtypes.iterrows()
+            }
 
-        type_map["index"] = "int64"
+            type_map["index"] = "int64"
 
         return type_map
 

@@ -364,6 +364,9 @@ class ProjectConverter:
 
             cbm4_config["model_parameters"]["spinup"][increment_table_name] = out_yield_path.name
 
+        if historic:
+            spinup_inventory_ds.delete_table("historic_yield")
+
         shutil.rmtree(preprocess_config["inventory_dataset"]["path_or_uri"])
         shutil.move(spinup_inventory_path, preprocess_config["inventory_dataset"]["path_or_uri"])
 
