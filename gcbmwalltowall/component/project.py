@@ -373,11 +373,20 @@ class Project:
             writer.writerows(all_transition_rules)
 
     def _prepare_extra_data(self, output_path):
+        disturbance_rules_path = output_path.joinpath("disturbance_rules.json")
+        rule_based_disturbances_path = output_path.joinpath("rule_based_disturbances.csv")
+        cohort_sorts_path = output_path.joinpath("cohort_sort.csv")
+        cohort_filters_path = output_path.joinpath("cohort_filter.csv")
+        for out_path in (
+            disturbance_rules_path,
+            rule_based_disturbances_path,
+            cohort_sorts_path,
+            cohort_filters_path
+        ):
+            Path(out_path).unlink(missing_ok=True)
+
         if self.disturbance_rules:
-            shutil.copyfile(
-                self.disturbance_rules,
-                output_path.joinpath("disturbance_rules.json")
-            )
+            shutil.copyfile(self.disturbance_rules, disturbance_rules_path)
         
         if self.rule_based_disturbances:
             rule_based_disturbances = pd.concat([
@@ -385,13 +394,10 @@ class Project:
                 for rule_based_dist_path in self.rule_based_disturbances
             ])
 
-            rule_based_disturbances.to_csv(
-                output_path.joinpath("rule_based_disturbances.csv"),
-                index=False
-            )
+            rule_based_disturbances.to_csv(rule_based_disturbances_path, index=False)
 
         if self.cohort_sorts:
-            shutil.copyfile(self.cohort_sorts, output_path.joinpath("cohort_sort.csv"))
+            shutil.copyfile(self.cohort_sorts, cohort_sorts_path)
 
         if self.cohort_filters:
-            shutil.copyfile(self.cohort_filters, output_path.joinpath("cohort_filter.csv"))
+            shutil.copyfile(self.cohort_filters, cohort_filters_path)
