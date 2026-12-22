@@ -89,6 +89,7 @@ class CBMSpecCallbacks:
     # New: callbacks receive whole CBMSpecSpinup or CBMSpecStepping:
     on_pre_spinup: Callable[[CBMSpecSpinup], None] | None = None
     on_pre_simulation: Callable[[CBMSpecStepping], None] | None = None
+    on_timestep_start: Callable[[CBMSpecStepping, int], None] | None = None
 
 
 @dataclass

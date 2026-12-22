@@ -201,6 +201,10 @@ class CBMSpecStepping:
         )
 
         for i, timestep in enumerate(timesteps):
+            if callbacks.on_timestep_start is not None:
+                with timed("on timestep start callback", times, progress_bar):
+                    callbacks.on_timestep_start(callback_datasets, timestep)
+
             cache_sim_ds = (
                 self.cache.simulation_output_ds.dataset
                 if self.cache is not None else None
