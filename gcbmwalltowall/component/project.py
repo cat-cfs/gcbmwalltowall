@@ -92,6 +92,14 @@ class Project:
     def rollback_input_db_path(self):
         return self.output_path.joinpath("input_database", "rollback_gcbm_input.db")
 
+    @property
+    def reporting_classifiers(self):
+        return [
+            l for l in self.layers
+            if "reporting_classifier"
+            in getattr(l, "tiler_kwargs", {}).get("tags", [])
+        ]
+
     def tile(self):
         shutil.rmtree(str(self.tiler_output_path), ignore_errors=True)
         shutil.rmtree(str(self.rollback_output_path), ignore_errors=True)
@@ -273,6 +281,14 @@ class Project:
         if exclusions_file:
             layer_paths.append(str(self.rollback_output_path))
 
+        default_classifier_values = {
+            c.name: "missing_value" for c in self.classifiers
+        }
+
+        default_reporting_classifier_values = {
+            c.name: "missing_value" for c in self.reporting_classifiers
+        }
+
         configurer = GCBMConfigurer(
             layer_paths,
             template_path,
@@ -282,6 +298,8 @@ class Project:
             end_year,
             disturbance_order,
             excluded_layers,
+            default_classifier_values=default_classifier_values,
+            default_reporting_classifier_values=default_reporting_classifier_values,
         )
 
         configurer.configure()

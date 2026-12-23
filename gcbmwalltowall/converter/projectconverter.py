@@ -159,6 +159,9 @@ class ProjectConverter:
                 "default_inventory_values": cbm4_config.get(
                     "default_inventory_values"
                 ),
+                "default_inventory_tags": cbm4_config.get(
+                    "default_inventory_tags"
+                ),
                 "max_workers": max_workers,
                 "enable_spinup_disturbance_sequences": enable_spinup_disturbance_sequences,
             }
@@ -833,29 +836,20 @@ class ProjectConverter:
         self, project, output_path, spinup_disturbance_type=None, locale="en-CA", allow_multiple_transitions=False,
     ):
         default_inventory_values = {}
-
-        cset_config_file = GCBMConfigurer.find_config_file(
-            project.gcbm_config_path, "Variables", "initial_classifier_set"
-        )
-
-        classifiers = json.load(open(cset_config_file, "rb"))["Variables"][
-            "initial_classifier_set"
-        ]["transform"]["vars"]
-
-        classifiers.extend(["admin_boundary", "eco_boundary"])
-
-        for classifier in classifiers:
+        for required_layer in {
+            *project.classifiers, *project.reporting_classifiers, "admin_boundary", "eco_boundary"
+        }:
             config_file = GCBMConfigurer.find_config_file(
-                project.gcbm_config_path, "Variables", classifier
+                project.gcbm_config_path, "Variables", required_layer
             )
 
-            classifier_value = json.load(open(config_file, "rb"))["Variables"][
-                classifier
+            layer_value = json.load(open(config_file, "rb"))["Variables"][
+                required_layer
             ]
-            if isinstance(classifier_value, dict):
+            if isinstance(layer_value, dict):
                 continue
 
-            default_inventory_values[classifier] = classifier_value
+            default_inventory_values[required_layer] = layer_value
 
         if spinup_disturbance_type:
             default_inventory_values["historic_disturbance_type"] = (
@@ -870,6 +864,9 @@ class ProjectConverter:
         ):
             default_inventory_values["delay"] = 0
 
+        default_inventory_tags = {c: ["reporting_classifier"] for c in project.reporting_classifiers}
+        default_inventory_tags.update({c: ["classifier"] for c in project.classifiers})
+
         config = {
             "resolution": project.resolution,
             "cbm_defaults_locale": locale,
@@ -882,6 +879,7 @@ class ProjectConverter:
                 for name in ("inventory", "disturbance", "simulation")
             },
             "default_inventory_values": default_inventory_values,
+            "default_inventory_tags": default_inventory_tags,
             "start_year": project.start_year,
             "end_year": project.end_year,
             "use_smoother": project.use_smoother,

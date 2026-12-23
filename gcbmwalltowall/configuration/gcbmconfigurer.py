@@ -26,6 +26,8 @@ class GCBMConfigurer:
         disturbance_order=None,
         excluded_layers=None,
         copy_data=False,
+        default_classifier_values=None,
+        default_reporting_classifier_values=None,
     ):
         self._layer_paths = [Path(p).as_posix() for p in layer_paths]
         self._template_path = Path(template_path).as_posix()
@@ -36,6 +38,8 @@ class GCBMConfigurer:
         self._user_disturbance_order = disturbance_order or []
         self._excluded_layers = excluded_layers or []
         self._copy_data = copy_data
+        self._default_classifier_values = default_classifier_values or {}
+        self._default_reporting_classifier_values = default_reporting_classifier_values or {}
 
     def configure(self):
         if not os.path.exists(self._output_path):
@@ -80,6 +84,7 @@ class GCBMConfigurer:
             os.makedirs(os.path.dirname(output_study_area_path), exist_ok=True)
             GCBMConfigurer.write_json_file(output_study_area_path, combined_study_area)
 
+        self.set_defaults()
         self.update_simulation_study_area(combined_study_area)
         self.update_simulation_disturbances(combined_study_area)
         self.add_spinup_data_variables(combined_study_area)
@@ -132,6 +137,32 @@ class GCBMConfigurer:
             return matching_files
 
         return None
+
+    def set_defaults(self):
+        config_file_path = self.find_config_file(
+            self._output_path, "Variables", "initial_classifier_set"
+        )
+
+        with self.update_json_file(config_file_path) as variable_config:
+            variables = variable_config["Variables"]
+            classifier_layers = variables["initial_classifier_set"]["transform"]["vars"]
+            reporting_classifier_layers = variables["reporting_classifiers"][
+                "transform"
+            ]["vars"]
+
+            for classifier, default_value in self._default_classifier_values.items():
+                if classifier not in variables:
+                    variables[classifier] = default_value
+                
+                if classifier not in classifier_layers:
+                    classifier_layers.append(classifier)
+
+            for reporting_classifier, default_value in self._default_reporting_classifier_values.items():
+                if reporting_classifier not in variables:
+                    variables[reporting_classifier] = default_value
+                
+                if reporting_classifier not in reporting_classifier_layers:
+                    reporting_classifier_layers.append(reporting_classifier)
 
     def update_mask(self, study_area):
         mask_layers = [
@@ -392,9 +423,9 @@ class GCBMConfigurer:
                 layer_type = layer["type"]
 
                 layer_tags = layer.get("tags") or []
-                if "classifier" in layer_tags:
+                if "classifier" in layer_tags and layer_name not in classifier_layers:
                     classifier_layers.append(layer_name)
-                elif "reporting_classifier" in layer_tags:
+                elif "reporting_classifier" in layer_tags and layer_name not in reporting_classifier_layers:
                     reporting_classifier_layers.append(layer_name)
 
                 layer_settings = next(

@@ -33,7 +33,7 @@ class Layer(Tileable):
         self.filters = filters or {}
         self.layer = layer or tiler_kwargs.pop("layer_name", None)
         self.strict_lookup_table = strict_lookup_table
-        self.tiler_kwargs = tiler_kwargs
+        self.tiler_kwargs = tiler_kwargs or {}
         self._cached_lookup_table = None
 
     @property

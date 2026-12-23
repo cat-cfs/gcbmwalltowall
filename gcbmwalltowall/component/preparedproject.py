@@ -170,6 +170,14 @@ class PreparedProject:
         return config["Variables"]["initial_classifier_set"]["transform"]["vars"]
 
     @property
+    def reporting_classifiers(self):
+        config = json.load(open(self.gcbm_config_path.joinpath("variables.json"), "rb"))
+        return [
+            c for c in config["Variables"]["reporting_classifiers"]["transform"]["vars"]
+            if c != "classifier_set"
+        ]
+
+    @property
     def use_smoother(self):
         config = json.load(
             open(self.gcbm_config_path.joinpath("modules_cbm.json"), "rb")
