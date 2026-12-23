@@ -160,6 +160,9 @@ def run(
     )
 
     shutil.rmtree(simulation_config["out_simulation_dataset"]["path_or_uri"], True)
+    
+    event_summary_out_path = Path(cbm4_root).joinpath("event_processor_summary.csv")
+    event_summary_out_path.unlink(missing_ok=True)
 
     step_times = []
     start = time.time()
@@ -213,7 +216,6 @@ def run(
             "disturbance", "local_storage", str(working_disturbance_ds_path)
         )
 
-        t0_event_processor = None
         event_processor = EventProcessor.for_datasets(simulation_ds, working_disturbance_ds)
         for i, step_config in enumerate(step_configs):
             start = time.time()
@@ -223,6 +225,7 @@ def run(
                 )
                 
                 t0_event_processor.process_events_for_timestep(step_config["timestep"])
+                t0_event_processor.summarize(event_summary_out_path)
             else:
                 event_processor.process_events_for_timestep(step_config["timestep"])
             
@@ -233,10 +236,7 @@ def run(
                 [f"timestep_{step_config['timestep']}", (time.time() - start)]
             )
 
-        if t0_event_processor is not None:
-            t0_event_processor.summarize(os.path.join(cbm4_root, "event_processor_summary_t0.csv"))
-
-        event_processor.summarize(os.path.join(cbm4_root, "event_processor_summary.csv"))
+        event_processor.summarize(event_summary_out_path, "a")
         time_profiling = pd.DataFrame(columns=["task", "time_elapsed"], data=step_times)
         time_profiling.to_csv(
             Path(cbm4_config_path).absolute().parent.joinpath("profiling.csv"), index=False

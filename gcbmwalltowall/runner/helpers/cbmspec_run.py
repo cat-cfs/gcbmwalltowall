@@ -115,6 +115,12 @@ class CBMSpecStepping:
         callbacks = self.callbacks or CBMSpecCallbacks()
         model = self.cbmspec_model.model
 
+        event_summary_out_path = Path(self.simulation_ds.path_or_uri).parent.joinpath(
+            "event_processor_summary.csv"
+        )
+
+        event_summary_out_path.unlink(missing_ok=True)
+
         start_timestep = (
             1 if self.cache is None
             else (self.cache.end_year - (self.start_year - 1) + 1)
@@ -190,16 +196,6 @@ class CBMSpecStepping:
         parameters = working_parameter_ds.dataset
 
         t0_event_processor = None
-        event_processor = EventProcessor.for_datasets(
-            simulation,
-            disturbance,
-            cbmspec_model_config={
-                "package_name": "cbmspec",
-                "factory_function": "cbmspec_cbm3.models.cbmspec_cbm3_single_matrix.model_create",
-                "factory_parameters": self.cbmspec_model.constructor_args,
-            }
-        )
-
         for i, timestep in enumerate(timesteps):
             if callbacks.on_timestep_start is not None:
                 with timed("on timestep start callback", times, progress_bar):
@@ -222,8 +218,20 @@ class CBMSpecStepping:
                 )
                 
                 t0_event_processor.process_events_for_timestep(timestep)
+                t0_event_processor.summarize(event_summary_out_path, "a")
             else:
+                event_processor = EventProcessor.for_datasets(
+                    simulation,
+                    disturbance,
+                    cbmspec_model_config={
+                        "package_name": "cbmspec",
+                        "factory_function": "cbmspec_cbm3.models.cbmspec_cbm3_single_matrix.model_create",
+                        "factory_parameters": self.cbmspec_model.constructor_args,
+                    }
+                )
+
                 event_processor.process_events_for_timestep(timestep)
+                event_processor.summarize(event_summary_out_path, "a")
 
             with timed(f"timestep_{timestep}", times, progress_bar):
                 cbm4_spatial_runner.step_all(
@@ -240,14 +248,6 @@ class CBMSpecStepping:
                     write_parameters=step_kwargs.get("write_parameters", False),
                     allow_multiple_transitions=step_kwargs.get("allow_multiple_transitions", False),
                 )
-
-        summary_out_path = Path(self.simulation_ds.path_or_uri).parent
-        if t0_event_processor is not None:
-            t0_event_processor.summarize(
-                summary_out_path.joinpath("event_processor_summary_t0.csv")
-            )
-
-        event_processor.summarize(summary_out_path.joinpath("event_processor_summary.csv"))
 
         return times
 
